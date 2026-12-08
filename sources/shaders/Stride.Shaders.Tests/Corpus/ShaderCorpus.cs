@@ -16,7 +16,7 @@ namespace Stride.Shaders.Parsers.Tests.Corpus;
 
 /// <summary>
 /// The permutations the corpus test compiles: the captured corpus (<c>corpus.json</c>, see <c>Corpus/README.md</c>) plus one
-/// entry per <c>RenderTests</c> shader.
+/// entry per file of the <see cref="ExtraFolders"/>.
 /// </summary>
 static class ShaderCorpus
 {
@@ -79,7 +79,11 @@ static class ShaderCorpus
         return names;
     }
 
-    static string RenderTestsDirectory => Path.Combine(RepositoryRoot, "sources", "shaders", "assets", "SDSL", "RenderTests");
+    /// <summary>
+    /// The folders of test shaders (in <c>sources/shaders/assets/SDSL</c>) whose files are extra entries, <c>&lt;folder&gt;.&lt;file name&gt;</c>:
+    /// <c>RenderTests</c>, and <c>CorpusTests</c>, real-world shaders that only the corpus compiles.
+    /// </summary>
+    public static readonly string[] ExtraFolders = ["RenderTests", "CorpusTests"];
 
     static string FindRepositoryRoot()
     {
@@ -96,10 +100,11 @@ static class ShaderCorpus
         var items = new List<CorpusItem>();
         foreach (var entry in ReadEntries())
             items.Add(new CorpusItem(entry.Id, entry.EffectName, entry.Profile, null, () => entry.Mixin));
-        foreach (var file in Directory.EnumerateFiles(RenderTestsDirectory, "*.sdsl").Order(StringComparer.Ordinal))
+        foreach (var folder in ExtraFolders)
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "sources", "shaders", "assets", "SDSL", folder), "*.sdsl").Order(StringComparer.Ordinal))
         {
             var name = Path.GetFileNameWithoutExtension(file);
-            items.Add(new CorpusItem($"RenderTests.{name}", name, GraphicsProfile.Level_11_0, file, () => ShaderMixinManager.Contains(name)
+            items.Add(new CorpusItem($"{folder}.{name}", name, GraphicsProfile.Level_11_0, file, () => ShaderMixinManager.Contains(name)
                 ? ShaderMixinManager.Generate(name, new CompilerParameters())
                 : new ShaderMixinSource { Name = name, Mixins = { new ShaderClassSource(name) } }));
         }
@@ -133,7 +138,7 @@ static class ShaderCorpus
     /// <param name="optimize">Also fills <see cref="CorpusResult.Optimized"/>.</param>
     public static CorpusResult Compile(CorpusItem item, GraphicsPlatform platform, ShaderLoaderBase sharedLoader, bool optimize = false)
     {
-        // RenderTests files hold several shaders and reuse names across files: each one gets its own loader
+        // Files of the extra folders hold several shaders and reuse names across files: each one gets its own loader
         var loader = item.SourceFile != null ? new IndexShaderLoader(ShaderIndex.Value, item.SourceFile) : sharedLoader;
 
         var log = new Stride.Core.Diagnostics.LoggerResult();
@@ -147,7 +152,7 @@ static class ShaderCorpus
             var mixin = new ShaderMixinSource();
             mixin.DeepCloneFrom(item.CreateMixin());
             mixin.Name = item.EffectName;
-            // RenderTests are compiled without macros, like RenderingTests does
+            // The files of the extra folders are compiled without macros, like RenderingTests does
             if (item.SourceFile == null)
                 EffectCompiler.AddPlatformMacros(mixin, new EffectCompilerParameters { Platform = platform, Profile = item.Profile });
 
@@ -255,7 +260,7 @@ static class ShaderCorpus
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..12].ToLowerInvariant();
     }
 
-    /// <param name="extraFile">Found by its file name before the index (a RenderTests file).</param>
+    /// <param name="extraFile">Found by its file name before the index (a file of the extra folders).</param>
     sealed class IndexShaderLoader(Dictionary<string, string> index, string? extraFile = null) : ShaderLoaderBase(new ShaderCache())
     {
         bool TryFind(string name, out string path)

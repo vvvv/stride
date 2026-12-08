@@ -261,8 +261,8 @@ public partial class ShaderCorpusTests
     static string EffectName(string id)
     {
         var name = id[(id.IndexOf('/') + 1)..];
-        if (name.StartsWith("RenderTests.", StringComparison.Ordinal))
-            return "RenderTests";
+        if (ShaderCorpus.ExtraFolders.FirstOrDefault(folder => name.StartsWith(folder + ".", StringComparison.Ordinal)) is { } extraFolder)
+            return extraFolder;
         var dot = name.LastIndexOf('.');
         return dot > 0 && name.Length - dot == 11 && name[(dot + 1)..].All(char.IsAsciiHexDigitLower) ? name[..dot] : name;
     }
@@ -337,7 +337,7 @@ public partial class ShaderCorpusTests
         var legalizeTime = TimeSpan.FromTicks(results.Sum(x => x.Result.LegalizeTime.Ticks));
         var normalizeTime = TimeSpan.FromTicks(results.Sum(x => x.Result.NormalizeTime.Ticks));
         var errorCount = current.Values.Count(x => x.StartsWith("error=", StringComparison.Ordinal));
-        Console.WriteLine($"Shader corpus: {items.Count} permutations ({items.Count(x => x.SourceFile == null)} captured, {items.Count(x => x.SourceFile != null)} RenderTests) x {string.Join(" + ", platforms)} = {current.Count} compiles, {errorCount} don't compile, {total.Elapsed.TotalSeconds:F1} s");
+        Console.WriteLine($"Shader corpus: {items.Count} permutations ({items.Count(x => x.SourceFile == null)} captured, {items.Count(x => x.SourceFile != null)} test shaders) x {string.Join(" + ", platforms)} = {current.Count} compiles, {errorCount} don't compile, {total.Elapsed.TotalSeconds:F1} s");
         Console.WriteLine($"Time ({Environment.ProcessorCount} threads, summed): mix {mixTime.TotalSeconds:F1} s, legalize {legalizeTime.TotalSeconds:F1} s, normalize {normalizeTime.TotalSeconds:F1} s");
         Console.WriteLine($"Output: {outputDirectory}");
         foreach (var (result, _, seconds) in results.OrderByDescending(x => x.Seconds).Take(5))

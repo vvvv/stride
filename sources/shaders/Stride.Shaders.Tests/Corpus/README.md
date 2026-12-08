@@ -11,7 +11,9 @@ how. Nothing generated is committed: the expected output is always what the base
   is stored once). Written by `Stride.Shaders.CorpusCapture`. Over 512 KB, so it is listed in
   `.github/repo-file-guard/oversized-blob-allow.txt`; as text it compresses well, and git stores small changes as deltas.
 
-RenderTests shaders (`sources/shaders/assets/SDSL/RenderTests`) are added as extra entries.
+The test shaders of `sources/shaders/assets/SDSL/RenderTests` and `sources/shaders/assets/SDSL/CorpusTests` are added as
+extra entries, one per file. `CorpusTests` holds real-world shaders that only the corpus compiles, such as a tessellation
+shader (the shader tests have few): a file there can mix engine shaders, and holds the shaders of its own that it needs.
 
 Every entry is compiled for Direct3D11 and for Vulkan: the shaders have `#if` on the graphics API, and the mixer binds
 resources per register bank for Direct3D11 but with one unified scheme for Vulkan (also used by Direct3D12, Android,
